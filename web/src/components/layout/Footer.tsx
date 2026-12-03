@@ -42,6 +42,12 @@ export default function Footer(): JSX.Element {
             Become a mentor
           </Link>
           <Link
+            href="/ai-connector"
+            className="text-[13px] font-medium text-white/75 hover:text-white"
+          >
+            AI connector
+          </Link>
+          <Link
             href="mailto:hello@openmentor.io"
             className="text-[13px] font-medium text-white/75 hover:text-white"
           >

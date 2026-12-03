@@ -61,7 +61,7 @@ brand/
 │   │   └── logo-horizontal-mono-white.svg
 │   ├── png/
 │   │   ├── logomark/            transparent-bg raster mark, 16 → 1024px + mono
-│   │   ├── icon-app/            mark on brand tile, app-icon sizes (128–1024)
+│   │   ├── icon-app/            mark on brand tile, app-icon sizes (64–1024)
 │   │   ├── favicon/             16 / 32 / 48px flat favicon PNGs
 │   │   └── social/              400px square avatar for profile photos
 │   └── ico/

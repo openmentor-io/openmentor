@@ -131,5 +131,14 @@ export const mentorProfileViews: Counter<string> = getOrCreateCounter({
   registers: [register],
 })
 
+// MCP connector (/api/mcp) tool calls. `outcome` is success | not_found | error;
+// `tool` is one of the three registered tool names, so both labels are closed sets.
+export const mcpToolCalls: Counter<string> = getOrCreateCounter({
+  name: 'openmentor_mcp_tool_calls_total',
+  help: 'Total number of MCP tool calls by tool and outcome',
+  labelNames: ['tool', 'outcome'],
+  registers: [register],
+})
+
 // Export the register for Prometheus to scrape
 export default register
