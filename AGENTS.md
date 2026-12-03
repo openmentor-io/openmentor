@@ -280,6 +280,18 @@ after the 304 and the mentor inbox failed with "The string did not match the exp
 A route that should be cacheable (`/api/og/mentor`) sets its own header with `res.setHeader`,
 which overrides the config default.
 
+### MCP server (`/api/mcp`)
+
+The public connector for Claude and ChatGPT (D90): unauthenticated, read-only, code in
+`src/server/mcp/`. **Never add a write tool** — a session request goes through the contact
+form, whose captcha a tool call would bypass. **Return fields through `toCard`/`toProfile`, never
+a spread**: catalog rows carry `calendarUrl`, and `mcp.test.ts` fails if it reaches a response.
+Every tool needs `title` plus explicit `readOnlyHint`/`destructiveHint`/`openWorldHint` booleans,
+or both directories reject the listing. Tool arguments are user chat text — log counts, not
+values. A change to a tool's name, schema or description reaches no client until it reconnects,
+and a directory listing may need re-review; a breaking change to the widget gets a new `ui://`
+URI (`-v2`) because hosts cache the resource.
+
 ### Images and page payload
 
 - **Image optimization is off for good** (`images.unoptimized: true`, decision D40). Photos are

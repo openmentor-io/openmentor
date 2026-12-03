@@ -38,6 +38,7 @@ export const API_ROUTE_LABELS = [
   '/api/admin/mentors/:id/username',
   '/api/contact-mentor',
   '/api/healthcheck',
+  '/api/mcp',
   '/api/mentor/auth/logout',
   '/api/mentor/auth/request-login',
   '/api/mentor/auth/session',

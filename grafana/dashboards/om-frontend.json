@@ -813,13 +813,124 @@
     },
     {
       "type": "row",
+      "title": "MCP connector",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 18
+      },
+      "id": 17,
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "MCP Tool Calls by Tool and Outcome",
+      "description": "Calls to the public /api/mcp connector (Claude, ChatGPT) per second, by tool and outcome (success, not_found, error). error = the Go API catalog read failed; not_found = an unknown mentor username.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "grafanacloud-prom"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "grafanacloud-prom"
+          },
+          "expr": "sum by (tool, outcome) (rate(openmentor_mcp_tool_calls_total{service_name=\"openmentor-frontend\"}[$__rate_interval]))",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "editorMode": "code",
+          "legendFormat": "{{tool}} {{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "reqps",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "pointSize": 5,
+            "spanNulls": false,
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "gradientMode": "none",
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 18,
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 19
+      }
+    },
+    {
+      "type": "row",
       "title": "Node.js Runtime",
       "collapsed": true,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 18
+        "y": 27
       },
       "id": 10,
       "panels": [
@@ -946,7 +1057,7 @@
             "h": 8,
             "w": 6,
             "x": 0,
-            "y": 19
+            "y": 28
           }
         },
         {
@@ -1068,7 +1179,7 @@
             "h": 8,
             "w": 6,
             "x": 6,
-            "y": 19
+            "y": 28
           }
         },
         {
@@ -1166,7 +1277,7 @@
             "h": 8,
             "w": 6,
             "x": 12,
-            "y": 19
+            "y": 28
           }
         },
         {
@@ -1293,7 +1404,7 @@
             "h": 8,
             "w": 6,
             "x": 18,
-            "y": 19
+            "y": 28
           }
         }
       ]
@@ -1306,7 +1417,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 19
+        "y": 28
       },
       "id": 15,
       "panels": [
@@ -1348,7 +1459,7 @@
             "h": 10,
             "w": 24,
             "x": 0,
-            "y": 20
+            "y": 29
           }
         }
       ]
