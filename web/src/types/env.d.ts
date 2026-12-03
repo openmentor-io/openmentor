@@ -57,6 +57,9 @@ declare namespace NodeJS {
     // Domain
     DOMAIN?: string
 
+    // OpenAI app directory domain verification (/.well-known/openai-apps-challenge)
+    OPENAI_APPS_CHALLENGE?: string
+
     // Node
     NODE_ENV?: 'development' | 'production' | 'test'
   }

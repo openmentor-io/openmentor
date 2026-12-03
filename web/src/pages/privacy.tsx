@@ -30,7 +30,7 @@ export default function Privacy(): JSX.Element {
         <Section className="bg-white py-12">
           <div className="prose mx-auto max-w-[720px] px-4 prose-headings:font-display prose-headings:font-extrabold prose-headings:uppercase prose-h2:text-xl prose-h2:tracking-[-0.01em] prose-h3:text-base prose-hr:border-line">
             <p>
-              <strong>Last updated:</strong> 6 August 2026
+              <strong>Last updated:</strong> 3 December 2026
             </p>
 
             <p>
@@ -142,6 +142,28 @@ export default function Privacy(): JSX.Element {
               error and performance telemetry to keep the service reliable.
             </p>
 
+            <h3>2.7. AI assistant connector</h3>
+
+            <p>
+              OpenMentor offers a read-only connector that lets AI assistants such as Claude and
+              ChatGPT search the public mentor catalog on your behalf (see{' '}
+              <Link href="/ai-connector">AI connector</Link>). When you use it, the assistant sends
+              us your search criteria (keywords, topics, price and experience filters) or a mentor
+              username. We use them only to answer that request: we do not store them, do not log
+              their content (only the tool used, the outcome and the number of results), and do not
+              link them to you. The connector requires no account and cannot send a request to a
+              mentor; requests are only ever made on this website.
+            </p>
+
+            <p>
+              The connector returns the same public profile information anyone can see on
+              OpenMentor.io (name, role, company, photo, price, experience, topics and profile
+              text). It never returns mentor email addresses, calendar links or any other
+              non-public field. What you type into the AI assistant, and the results it receives,
+              are processed by the assistant&rsquo;s provider under its own privacy policy, not
+              ours.
+            </p>
+
             <hr />
 
             <h2>3. Purposes and lawful bases</h2>
@@ -163,6 +185,10 @@ export default function Privacy(): JSX.Element {
               <li>
                 <strong>Product analytics</strong> — your consent (Art. 6(1)(a) GDPR), given via the
                 cookie banner and revocable at any time.
+              </li>
+              <li>
+                <strong>Answering AI connector searches</strong> (section 2.7) — our legitimate
+                interest in making the public mentor catalog discoverable (Art. 6(1)(f) GDPR).
               </li>
               <li>
                 <strong>Security, anti-abuse, logging, and observability</strong> — our legitimate
@@ -208,7 +234,14 @@ export default function Privacy(): JSX.Element {
             </p>
 
             <p>
-              4.4. We do not sell personal data and do not share it with other third parties except
+              4.4. When you search through the AI connector (section 2.7), public mentor profile
+              information is passed to the AI assistant you are using (for example Anthropic for
+              Claude or OpenAI for ChatGPT), at your initiative. Those providers act as independent
+              controllers of the conversations held on their services.
+            </p>
+
+            <p>
+              4.5. We do not sell personal data and do not share it with other third parties except
               where required by law.
             </p>
 

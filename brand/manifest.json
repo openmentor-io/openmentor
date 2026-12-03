@@ -122,6 +122,11 @@
       "use": "Chrome extension icon / small desktop app icon."
     },
     {
+      "file": "logo/png/icon-app/icon-app-64.png",
+      "type": "png", "size": 64,
+      "use": "ChatGPT app directory listing icon (64x64, must stay under 5 KB) and the MCP server's advertised icon. Rasterised from logomark-tile-brand.svg."
+    },
+    {
       "file": "logo/png/social/social-avatar-400.png",
       "type": "png", "size": 400,
       "use": "GitHub org avatar, LinkedIn/X/Twitter profile photo, Slack workspace icon. Square with brand tile background — safe for circular crop."

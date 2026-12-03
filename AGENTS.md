@@ -291,6 +291,11 @@ or both directories reject the listing. Tool arguments are user chat text — lo
 values. A change to a tool's name, schema or description reaches no client until it reconnects,
 and a directory listing may need re-review; a breaking change to the widget gets a new `ui://`
 URI (`-v2`) because hosts cache the resource.
+**Privacy policy §2.7 and `/ai-connector` state what the connector returns and logs**; both
+directory reviews check the policy against the server's behaviour, so a new returned field or
+logged value means editing them in the same PR. The listing procedure, including the OpenAI
+domain token (`OPENAI_APPS_CHALLENGE`, served at `/.well-known/openai-apps-challenge`, which needs
+an infra deploy to reach the container), is `docs/runbooks/mcp-directory-submission.md`.
 
 ### Images and page payload
 

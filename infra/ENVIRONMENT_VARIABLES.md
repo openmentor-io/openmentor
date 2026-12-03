@@ -160,6 +160,7 @@ enforced by [`check-service-env.sh`](check-service-env.sh). Sensitive keys are
 | `GOMEMLIMIT` | | | | | | | ●² | ●² | |
 | `NODE_ENV`, `NEXT_PUBLIC_*` | | | ● | | | | | | |
 | `DOMAIN` | | | ● | | | | | | |
+| `OPENAI_APPS_CHALLENGE` | | | ● | | | | | | |
 | **`GO_API_INTERNAL_TOKEN`** | | | ● | | | | | | |
 | **`METRICS_AUTH_TOKEN`** | | | ● | | | | | | ● |
 | **`CLOUDFLARE_DNS_API_TOKEN`** | ● | | | | | | | | |

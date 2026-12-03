@@ -112,6 +112,12 @@ describe.each(eras)('/api/mcp for %s', (_label, mode) => {
     }
   })
 
+  it('identifies itself with a website and icons for directory listings', () => {
+    const info = client.getServerVersion()
+    expect(info).toMatchObject({ name: 'openmentor', websiteUrl: 'http://localhost:3000/' })
+    expect(info?.icons?.map((i) => i.sizes?.[0])).toEqual(['64x64', '512x512'])
+  })
+
   it('lists three read-only tools, annotated as both directories require', async () => {
     const { tools } = await client.listTools()
     expect(tools.map((t) => t.name).sort()).toEqual([
@@ -196,6 +202,7 @@ describe.each(eras)('/api/mcp for %s', (_label, mode) => {
     expect(html).toContain('ui/initialize')
     expect(html).toContain('ui/open-link')
     expect(html).not.toContain('innerHTML')
+    expect(contents[0]._meta).toMatchObject({ 'openai/widgetDomain': 'http://localhost:3000' })
   })
 })
 

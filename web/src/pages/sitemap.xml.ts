@@ -47,6 +47,7 @@ const _getServerSideProps: GetServerSideProps = async ({ res }) => {
     { page: 'faq' },
     { page: 'bementor' },
     { page: 'donate' },
+    { page: 'ai-connector' },
     { page: 'privacy' },
     { page: 'terms' },
   ]

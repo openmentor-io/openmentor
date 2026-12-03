@@ -15,6 +15,7 @@ import path from 'path'
  */
 const STATIC_PAGES = [
   'about',
+  'ai-connector',
   'bementor',
   'donate',
   'faq',

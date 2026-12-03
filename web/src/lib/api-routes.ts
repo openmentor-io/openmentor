@@ -56,6 +56,7 @@ export const API_ROUTE_LABELS = [
   '/api/mentor/requests/:id/status',
   '/api/mentor/username',
   '/api/og/mentor',
+  '/api/openai-apps-challenge',
   '/api/register-mentor',
   '/api/reviews/check',
   '/api/reviews/submit',

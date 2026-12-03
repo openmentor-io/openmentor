@@ -180,7 +180,14 @@ const nextConfig = {
   },
 
   async rewrites() {
-    const rewrites = []
+    const rewrites = [
+      // OpenAI's app directory fetches its domain-verification token here; a
+      // Pages Router file cannot live under a dot-directory, so it is an API route.
+      {
+        source: '/.well-known/openai-apps-challenge',
+        destination: '/api/openai-apps-challenge',
+      },
+    ]
 
     // Proxy Faro telemetry to Grafana Cloud to bypass CORS
     // Browser sends to /faro-collect -> Next.js rewrites to Grafana Cloud

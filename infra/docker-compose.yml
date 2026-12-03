@@ -212,6 +212,7 @@ services:
       - LOG_LEVEL
       - LOG_DIR
       - DOMAIN # src/config/constants.ts derives BASE_URL from it
+      - OPENAI_APPS_CHALLENGE # served at /.well-known/openai-apps-challenge; public by design
       # Server-side secrets the BFF genuinely needs
       - GO_API_INTERNAL_TOKEN # sent to the Go API as the internal caller token
       - METRICS_AUTH_TOKEN # guards /api/metrics, which alloy scrapes

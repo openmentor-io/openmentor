@@ -100,8 +100,19 @@ const mentorCardSchema = z.object({
 })
 
 export function createOpenMentorMcpServer(): McpServer {
+  const site = siteBase()
   const server = new McpServer(
-    { name: MCP_SERVER_NAME, title: 'OpenMentor', version: MCP_SERVER_VERSION },
+    {
+      name: MCP_SERVER_NAME,
+      title: 'OpenMentor',
+      version: MCP_SERVER_VERSION,
+      websiteUrl: site,
+      icons: [64, 512].map((size) => ({
+        src: `${site}brand/logo/png/icon-app/icon-app-${size}.png`,
+        mimeType: 'image/png',
+        sizes: [`${size}x${size}`],
+      })),
+    },
     {
       instructions: SERVER_INSTRUCTIONS,
       cacheHints: {
@@ -334,6 +345,9 @@ export function createOpenMentorMcpServer(): McpServer {
               csp: { resourceDomains: cdn ? [cdn] : [], connectDomains: [] },
               prefersBorder: false,
             },
+            // ChatGPT's submission form requires a widget origin. Claude derives
+            // its own sandbox origin when `ui.domain` is unset, so leave that out.
+            'openai/widgetDomain': new URL(siteBase()).origin,
           },
         },
       ],
