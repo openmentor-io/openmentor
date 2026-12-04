@@ -44,7 +44,8 @@ usage() {
 }
 
 # Load production environment (same file deploy.sh uses)
-if [ ! -f "$SCRIPT_DIR/.env.production" ]; then
+# -r, not -f: 1Password Environments mounts this file as a named pipe.
+if [ ! -r "$SCRIPT_DIR/.env.production" ]; then
     echo -e "${RED}❌ Error: .env.production file not found${NC}"
     exit 1
 fi

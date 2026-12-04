@@ -21,9 +21,12 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ENV_FILE="$SCRIPT_DIR/../.env.production"
-[ -f "$ENV_FILE" ] || { echo "❌ $ENV_FILE not found"; exit 1; }
+# -r, not -f: 1Password Environments mounts this file as a named pipe.
+[ -r "$ENV_FILE" ] || { echo "❌ $ENV_FILE not found"; exit 1; }
+# Read the pipe once; each grep below then works on this copy.
+ENV_PRODUCTION=$(cat "$ENV_FILE")
 
-env_get() { grep "^$1=" "$ENV_FILE" | head -1 | cut -d= -f2-; }
+env_get() { printf '%s\n' "$ENV_PRODUCTION" | grep "^$1=" | head -1 | cut -d= -f2-; }
 
 VM_SSH_HOST=$(env_get VM_SSH_HOST)
 VM_SSH_USER=$(env_get VM_SSH_USER)

@@ -16,11 +16,14 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ENV_FILE="$SCRIPT_DIR/.env.production"
-[ -f "$ENV_FILE" ] || { echo "❌ $ENV_FILE not found"; exit 1; }
+# -r, not -f: 1Password Environments mounts this file as a named pipe.
+[ -r "$ENV_FILE" ] || { echo "❌ $ENV_FILE not found"; exit 1; }
+# Read the pipe once; each grep below then works on this copy.
+ENV_PRODUCTION=$(cat "$ENV_FILE")
 
-VM_SSH_HOST=$(grep '^VM_SSH_HOST=' "$ENV_FILE" | cut -d= -f2)
-VM_SSH_USER=$(grep '^VM_SSH_USER=' "$ENV_FILE" | cut -d= -f2)
-VM_SSH_KEY_FILE=$(grep '^VM_SSH_KEY_FILE=' "$ENV_FILE" | cut -d= -f2- || true)
+VM_SSH_HOST=$(printf '%s\n' "$ENV_PRODUCTION" | grep '^VM_SSH_HOST=' | cut -d= -f2)
+VM_SSH_USER=$(printf '%s\n' "$ENV_PRODUCTION" | grep '^VM_SSH_USER=' | cut -d= -f2)
+VM_SSH_KEY_FILE=$(printf '%s\n' "$ENV_PRODUCTION" | grep '^VM_SSH_KEY_FILE=' | cut -d= -f2- || true)
 [ -n "$VM_SSH_HOST" ] && [ -n "$VM_SSH_USER" ] || { echo "❌ VM_SSH_HOST/VM_SSH_USER missing in .env.production"; exit 1; }
 
 SSH_OPTS=(-o StrictHostKeyChecking=accept-new)
