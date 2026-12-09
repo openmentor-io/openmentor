@@ -168,6 +168,66 @@ func TestObservabilityRedactsCapabilityUnderAnInnocentParamName(t *testing.T) {
 	}
 }
 
+// TestObservabilityRedactsAdminRequestFilters covers the admin requests list,
+// whose filters carry a mentor name and a mentee email address: personal data
+// under names no capability rule matches.
+func TestObservabilityRedactsAdminRequestFilters(t *testing.T) {
+	const (
+		menteeEmail = "x@y.z"
+		mentorName  = "Grace"
+	)
+	logs := observeLogs(t)
+	spans := recordSpans(t)
+
+	r := gin.New()
+	r.Use(otelgin.Middleware("openmentor-api-test"))
+	r.Use(ObservabilityMiddleware())
+	r.GET("/api/v1/admin/requests", func(c *gin.Context) { c.Status(http.StatusBadRequest) })
+
+	w := httptest.NewRecorder()
+	target := "/api/v1/admin/requests?menteeEmail=x@y.z&mentor=Grace&status=pending"
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, target, http.NoBody))
+
+	entries := logs.All()
+	if len(entries) != 1 {
+		t.Fatalf("recorded %d log entries, want 1", len(entries))
+	}
+	params, ok := entries[0].ContextMap()["query_params"].(map[string]string)
+	if !ok {
+		t.Fatalf("query_params missing or not a map: %v", entries[0].ContextMap())
+	}
+	want := map[string]string{
+		"menteeEmail": redact.Placeholder,
+		"mentor":      redact.Placeholder,
+		"status":      "pending",
+	}
+	for key, expected := range want {
+		if params[key] != expected {
+			t.Errorf("query_params[%s] = %q, want %q", key, params[key], expected)
+		}
+	}
+
+	var sawQuery bool
+	for _, span := range spans.GetSpans() {
+		for _, attr := range span.Attributes {
+			value := attr.Value.String()
+			if strings.Contains(value, menteeEmail) || strings.Contains(value, mentorName) {
+				t.Errorf("%s leaked a filter value: %s", attr.Key, value)
+			}
+			if attr.Key == "url.query" {
+				sawQuery = true
+				expected := "menteeEmail=" + redact.Placeholder + "&mentor=" + redact.Placeholder + "&status=pending"
+				if value != expected {
+					t.Errorf("url.query = %q, want %q", value, expected)
+				}
+			}
+		}
+	}
+	if !sawQuery {
+		t.Error("no url.query attribute on the span")
+	}
+}
+
 // TestObservabilityRedactsAttachedErrorText covers the sink that the path and
 // route_params rules do not reach: handlers attach the reason for a 4xx with the
 // row id inside the message (`failed to fetch request id="<uuid>"`), and the

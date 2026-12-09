@@ -51,9 +51,14 @@ var sensitiveKeyParts = []string{
 
 // sensitiveWholeKeys match the WHOLE normalized key. "key" cannot be a
 // substring rule without also matching keyword and monkey, but a bare ?key=
-// parameter is a credential.
+// parameter is a credential. mentor and menteeEmail are the admin requests
+// list's free-text filters, which carry a name or an email address; a broad
+// "email" or "mentor" substring rule would also eat mentor_id and every
+// unrelated *_email field. Mirrored in web/src/lib/redact.ts.
 var sensitiveWholeKeys = map[string]struct{}{
-	"key": {},
+	"key":         {},
+	"mentor":      {},
+	"menteeemail": {},
 }
 
 // SensitiveKey reports whether a query parameter, path parameter or log field
