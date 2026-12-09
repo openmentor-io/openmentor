@@ -125,6 +125,82 @@ describe('redact', () => {
     expect(redactQueryValues('?monkey=curious')).toBe('?monkey=curious')
   })
 
+  it('redacts the admin requests list filters, which carry a name and an email', () => {
+    for (const key of ['mentor', 'menteeEmail', 'mentee_email']) {
+      expect(isSensitiveKey(key)).toBe(true)
+    }
+    for (const key of ['mentors', 'mentor_id', 'mentorId', 'email']) {
+      expect(isSensitiveKey(key)).toBe(false)
+    }
+
+    // Both spellings of the address: the browser URL bar percent-encodes `@`,
+    // URLSearchParams on the BFF does not decode it back for the log line.
+    for (const email of ['a@b.c', 'a%40b.c']) {
+      const query = `mentor=Grace&menteeEmail=${email}&status=pending`
+      const masked = 'mentor=[REDACTED]&menteeEmail=[REDACTED]&status=pending'
+      const pageUrl = `https://openmentor.io/admin/requests?${query}`
+      const maskedPage = `https://openmentor.io/admin/requests?${masked}`
+      const leaks = (rendered: string): void => {
+        expect(rendered).not.toContain('Grace')
+        expect(rendered).not.toContain(email)
+      }
+
+      expect(redactUrl(pageUrl)).toBe(maskedPage)
+
+      // The BFF handler-error log line.
+      expect(redactValue({ url: `/api/admin/requests?${query}` })).toEqual({
+        url: `/api/admin/requests?${masked}`,
+      })
+
+      // PostHog: every property that carries the page URL, plus the person
+      // property set once on $identify.
+      const event = redactSensitiveEvent({
+        uuid: 'evt-admin',
+        event: '$pageview',
+        properties: {
+          $current_url: pageUrl,
+          $pathname: `/admin/requests?${query}`,
+          $referrer: pageUrl,
+        },
+        $set_once: { $initial_current_url: pageUrl },
+      })
+      leaks(JSON.stringify(event))
+      expect(event?.properties.$current_url).toBe(maskedPage)
+      expect(event?.properties.$pathname).toBe(`/admin/requests?${masked}`)
+      expect(event?.properties.$referrer).toBe(maskedPage)
+      expect(event?.$set_once?.$initial_current_url).toBe(maskedPage)
+
+      // Faro: the page meta, a route-change event and a fetch span.
+      const item = {
+        meta: { page: { url: pageUrl } },
+        payload: {
+          name: 'route_change',
+          attributes: { fromUrl: 'https://openmentor.io/admin/requests', toUrl: pageUrl },
+          spans: [{ attributes: { 'http.url': `https://openmentor.io/api/admin/requests?${query}` } }],
+        },
+      }
+      redactFaroItem(item)
+      leaks(JSON.stringify(item))
+      expect(item.meta.page.url).toBe(maskedPage)
+      expect(item.payload.attributes.toUrl).toBe(maskedPage)
+      expect(item.payload.spans[0].attributes['http.url']).toBe(
+        `https://openmentor.io/api/admin/requests?${masked}`
+      )
+
+      // Server spans from the http/undici instrumentations.
+      const attributes: Record<string, unknown> = {
+        'url.query': query,
+        'http.target': `/api/admin/requests?${query}`,
+        'url.full': `http://backend:8081/api/v1/admin/requests?${query}`,
+      }
+      redactSpanAttributes(attributes)
+      leaks(JSON.stringify(attributes))
+      expect(attributes['url.query']).toBe(masked)
+      expect(attributes['http.target']).toBe(`/api/admin/requests?${masked}`)
+      expect(attributes['url.full']).toBe(`http://backend:8081/api/v1/admin/requests?${masked}`)
+    }
+  })
+
   it('catches a token embedded in free text, not just in a query string', () => {
     // What an upstream failure looks like by the time it reaches winston's message.
     expect(redactQueryValues(`Error: rejected login_token=${LOGIN_TOKEN}`)).toBe(

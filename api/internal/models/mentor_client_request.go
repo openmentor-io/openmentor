@@ -164,6 +164,28 @@ func (g RequestGroup) GetStatuses() []RequestStatus {
 // created_at, updated_at, status_changed_at, scheduled_at, decline_reason, decline_comment,
 // mentor_review (from LEFT JOIN reviews)
 func ScanClientRequest(row pgx.Row) (*MentorClientRequest, error) {
+	return scanClientRequest(row)
+}
+
+// ScanAdminClientRequest scans the ScanClientRequest columns followed by the
+// LEFT JOINed mentor's id, name, email and slug. A NULL mentor id means the
+// request is orphaned, and Mentor stays nil.
+func ScanAdminClientRequest(row pgx.Row) (*AdminClientRequest, error) {
+	var mentorID *string
+	var mentor AdminRequestMentor
+	r, err := scanClientRequest(row, &mentorID, &mentor.Name, &mentor.Email, &mentor.Slug)
+	if err != nil {
+		return nil, err
+	}
+	result := &AdminClientRequest{MentorClientRequest: *r}
+	if mentorID != nil {
+		mentor.ID = *mentorID
+		result.Mentor = &mentor
+	}
+	return result, nil
+}
+
+func scanClientRequest(row pgx.Row, extra ...any) (*MentorClientRequest, error) {
 	var r MentorClientRequest
 	var scheduledAt *time.Time
 	var statusChangedAt *time.Time // Allow NULL from database
@@ -172,7 +194,7 @@ func ScanClientRequest(row pgx.Row) (*MentorClientRequest, error) {
 	var level *string         // Allow NULL from database
 	var declineReason *string // Allow NULL from database
 
-	err := row.Scan(
+	dest := []any{
 		&r.ID,
 		&r.MentorID,
 		&r.Email,
@@ -188,7 +210,8 @@ func ScanClientRequest(row pgx.Row) (*MentorClientRequest, error) {
 		&declineReason, // Scan into nullable variable
 		&declineComment,
 		&review, // from LEFT JOIN reviews
-	)
+	}
+	err := row.Scan(append(dest, extra...)...)
 	if err != nil {
 		return nil, err
 	}

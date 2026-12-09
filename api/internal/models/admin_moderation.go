@@ -138,10 +138,53 @@ type AdminMentorResponse struct {
 	Mentor *AdminMentorDetails `json:"mentor"`
 }
 
+// AdminRequestsDefaultPageSize, AdminRequestsMaxPageSize and
+// AdminRequestsMaxFilterLength bound the global admin requests list (D92).
+const (
+	AdminRequestsDefaultPageSize = 25
+	AdminRequestsMaxPageSize     = 100
+	AdminRequestsMaxFilterLength = 200
+)
+
+// AdminRequestMentor is the mentor a request was sent to, as the admin
+// requests list shows it.
+type AdminRequestMentor struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Email string `json:"email"`
+	Slug  string `json:"slug"`
+}
+
+// AdminClientRequest is a mentee request plus its mentor. Mentor is nil for an
+// orphaned request (mentor_id NULL after the mentor row was deleted).
+type AdminClientRequest struct {
+	MentorClientRequest
+	Mentor *AdminRequestMentor `json:"mentor"`
+}
+
+// AdminRequestListFilter narrows the global admin requests list. Empty strings
+// mean "no filter". Mentor matches the mentor's UUID or legacy id exactly, or
+// a substring of their email or name.
+type AdminRequestListFilter struct {
+	Status      RequestStatus
+	Mentor      string
+	MenteeEmail string
+	Page        int
+	PageSize    int
+}
+
+// AdminRequestsListResponse is one page of the global admin requests list.
+type AdminRequestsListResponse struct {
+	Requests []AdminClientRequest `json:"requests"`
+	Total    int                  `json:"total"`
+	Page     int                  `json:"page"`
+	PageSize int                  `json:"pageSize"`
+}
+
 // AdminClientRequestResponse wraps a single mentee request for the admin
 // moderation portal.
 type AdminClientRequestResponse struct {
-	Request *MentorClientRequest `json:"request"`
+	Request *AdminClientRequest `json:"request"`
 }
 
 // AdminUpdateStatusRequest is the admin status override payload. Its oneof
@@ -149,8 +192,13 @@ type AdminClientRequestResponse struct {
 // mentor-facing UpdateStatusRequest deliberately does not accept. Struct tags
 // must be literals, so TestAdminUpdateStatusRequest_OneofCoversAllStatuses
 // guards this list against drifting from AllStatuses.
+//
+// ExpectedStatus is the status the admin was looking at. When present, the
+// write applies only if the row still has it, so an override never lands on a
+// request that moved after the admin's page loaded.
 type AdminUpdateStatusRequest struct {
-	Status RequestStatus `json:"status" binding:"required,oneof=pending contacted working done reschedule declined unavailable"`
+	Status         RequestStatus `json:"status" binding:"required,oneof=pending contacted working done reschedule declined unavailable"`
+	ExpectedStatus RequestStatus `json:"expectedStatus,omitempty" binding:"omitempty,oneof=pending contacted working done reschedule declined unavailable"`
 }
 
 // AdminMentorProfileUpdateRequest intentionally contains only business/profile

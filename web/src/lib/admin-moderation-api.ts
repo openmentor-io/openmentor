@@ -8,8 +8,9 @@ import type {
   UploadProfilePictureRequest,
   UploadProfilePictureResponse,
   ChangeUsernameResponse,
-  MentorClientRequest,
-  RequestsListResponse,
+  AdminClientRequest,
+  AdminRequestListQuery,
+  AdminRequestsPage,
   RequestStatus,
 } from '@/types'
 
@@ -286,27 +287,24 @@ export async function changeModerationMentorUsername(
 }
 
 /**
- * List the requests a mentor received. Omitting `status` returns every status;
- * the list page filters client-side from there.
+ * One page of every mentee request (D92). Only the page asked for is fetched;
+ * the list keeps nothing beyond it client-side.
  */
-export async function getModerationMentorRequests(
-  mentorId: string,
-  status?: RequestStatus
-): Promise<MentorClientRequest[]> {
-  const query = status ? `?status=${encodeURIComponent(status)}` : ''
-  const response = await apiRequest<RequestsListResponse>(
-    `/api/admin/mentors/${encodeURIComponent(mentorId)}/requests${query}`
-  )
-  return response.requests
+export async function getAdminRequests(query: AdminRequestListQuery): Promise<AdminRequestsPage> {
+  const params = new URLSearchParams()
+  if (query.page !== undefined) params.set('page', String(query.page))
+  if (query.pageSize !== undefined) params.set('pageSize', String(query.pageSize))
+  if (query.status) params.set('status', query.status)
+  if (query.mentor) params.set('mentor', query.mentor)
+  if (query.menteeEmail) params.set('menteeEmail', query.menteeEmail)
+  const qs = params.toString()
+  return apiRequest<AdminRequestsPage>(`/api/admin/requests${qs ? `?${qs}` : ''}`)
 }
 
-export async function getModerationMentorRequest(
-  mentorId: string,
-  requestId: string
-): Promise<MentorClientRequest | null> {
+export async function getAdminRequest(requestId: string): Promise<AdminClientRequest | null> {
   try {
-    const response = await apiRequest<{ request: MentorClientRequest }>(
-      `/api/admin/mentors/${encodeURIComponent(mentorId)}/requests/${encodeURIComponent(requestId)}`
+    const response = await apiRequest<{ request: AdminClientRequest }>(
+      `/api/admin/requests/${encodeURIComponent(requestId)}`
     )
     return response.request
   } catch (error) {
@@ -322,16 +320,16 @@ export async function getModerationMentorRequest(
  * request back out of a terminal one — that restriction only applies to the
  * mentor's own inbox.
  */
-export async function updateModerationRequestStatus(
-  mentorId: string,
+export async function updateAdminRequestStatus(
   requestId: string,
-  status: RequestStatus
-): Promise<MentorClientRequest> {
-  const response = await apiRequest<{ request: MentorClientRequest }>(
-    `/api/admin/mentors/${encodeURIComponent(mentorId)}/requests/${encodeURIComponent(requestId)}/status`,
+  status: RequestStatus,
+  expectedStatus: RequestStatus
+): Promise<AdminClientRequest> {
+  const response = await apiRequest<{ request: AdminClientRequest }>(
+    `/api/admin/requests/${encodeURIComponent(requestId)}/status`,
     {
       method: 'POST',
-      body: JSON.stringify({ status }),
+      body: JSON.stringify({ status, expectedStatus }),
     }
   )
   return response.request

@@ -650,6 +650,11 @@ func (r *Repository) listJobReminderRequests(ctx context.Context, query, mentorI
 	return requests, rows.Err()
 }
 
+// Pending age in the three queries below is measured from the last status
+// change, falling back to created_at for a request nobody has moved yet: an
+// admin reopening an old request (D92) is silent by design, and dating it from
+// created_at would make the next pass nag or deactivate the mentor at once.
+
 // ListMentorsWithStalePendingRequests returns active mentors that have
 // pending client requests older than 1 day. Mirrors the mentors query in
 // sessions-watcher/index.ts verbatim (the pending_sessions_count column the
@@ -663,7 +668,7 @@ func (r *Repository) ListMentorsWithStalePendingRequests(ctx context.Context) ([
 			INNER JOIN client_requests cr ON cr.mentor_id = m.id
 		WHERE m.status = 'active'
 			AND cr.status = 'pending'
-			AND (cr.created_at < NOW() - INTERVAL '1 days')
+			AND (COALESCE(cr.status_changed_at, cr.created_at) < NOW() - INTERVAL '1 days')
 		GROUP BY m.id, m.name, m.email
 		HAVING COUNT(cr.id) > 0
 	`
@@ -682,12 +687,12 @@ func (r *Repository) ListMentorsWithStalePendingRequests(ctx context.Context) ([
 func (r *Repository) ListStalePendingRequests(ctx context.Context, mentorID string) ([]JobReminderRequest, error) {
 	query := `
 		SELECT cr.id, COALESCE(cr.name, ''), COALESCE(cr.description, ''), cr.status,
-			EXTRACT(DAY FROM NOW() - cr.created_at)::int AS created_days_ago
+			EXTRACT(DAY FROM NOW() - COALESCE(cr.status_changed_at, cr.created_at))::int AS created_days_ago
 		FROM client_requests cr
 		WHERE cr.mentor_id = $1
 			AND cr.status IN ('pending')
-			AND (cr.created_at < NOW() - INTERVAL '24 hours')
-		ORDER BY cr.created_at ASC
+			AND (COALESCE(cr.status_changed_at, cr.created_at) < NOW() - INTERVAL '24 hours')
+		ORDER BY COALESCE(cr.status_changed_at, cr.created_at) ASC
 	`
 	requests, err := r.listJobReminderRequests(ctx, query, mentorID)
 	if err != nil {
@@ -757,7 +762,7 @@ func (r *Repository) ListMentorsToDeactivate(ctx context.Context) ([]JobMentor, 
 			INNER JOIN client_requests cr ON cr.mentor_id = m.id
 		WHERE m.status = 'active'
 			AND cr.status = 'pending'
-			AND (cr.created_at < NOW() - INTERVAL '30 days')
+			AND (COALESCE(cr.status_changed_at, cr.created_at) < NOW() - INTERVAL '30 days')
 		GROUP BY m.id, m.name, m.email
 		HAVING COUNT(cr.id) > 0
 	`

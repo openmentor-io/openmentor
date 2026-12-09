@@ -13,6 +13,8 @@ interface AdminLayoutProps {
 interface TabItem {
   href: string
   label: string
+  /** Also active on sub-pages (e.g. a request's detail page). */
+  matchPrefix?: boolean
 }
 
 export function AdminLayout({ title, children }: AdminLayoutProps): JSX.Element {
@@ -24,6 +26,7 @@ export function AdminLayout({ title, children }: AdminLayoutProps): JSX.Element 
   if (session?.role === 'admin') {
     tabs.push({ href: '/admin/mentors/approved', label: 'Approved' })
     tabs.push({ href: '/admin/mentors/declined', label: 'Declined' })
+    tabs.push({ href: '/admin/requests', label: 'Requests', matchPrefix: true })
     // Deleted profiles (D70) — admin only, and last: it is the archive, not a
     // queue anyone works through. The API enforces the same restriction, so
     // hiding the tab is presentation, not the access control.
@@ -64,7 +67,9 @@ export function AdminLayout({ title, children }: AdminLayoutProps): JSX.Element 
         </div>
         <div className="mx-auto flex w-full max-w-7xl gap-1.5 px-4 pb-4">
           {tabs.map((tab) => {
-            const isActive = router.pathname === tab.href
+            const isActive =
+              router.pathname === tab.href ||
+              (tab.matchPrefix === true && router.pathname.startsWith(`${tab.href}/`))
             return (
               <Link
                 key={tab.href}

@@ -136,6 +136,10 @@ export type {
   AdminStatusUpdateRequest,
   AdminRequestStatusUpdateRequest,
   AdminRequestStatusFilter,
+  AdminRequestMentor,
+  AdminClientRequest,
+  AdminRequestsPage,
+  AdminRequestListQuery,
 } from './admin-moderation'
 
 // Draft-workflow types (mentor submit-for-review + admin return)

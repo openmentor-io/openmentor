@@ -17,7 +17,7 @@ import (
 // to 500 would page on-call for a race the service refused correctly.
 func TestRespondServiceErrorMapsTheConcurrencyConflict(t *testing.T) {
 	gin.SetMode(gin.TestMode)
-	h := NewAdminMentorRequestsHandler(nil)
+	h := NewAdminRequestsHandler(nil)
 
 	cases := []struct {
 		name string
@@ -38,7 +38,7 @@ func TestRespondServiceErrorMapsTheConcurrencyConflict(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			recorder := httptest.NewRecorder()
 			c, _ := gin.CreateTestContext(recorder)
-			c.Request = httptest.NewRequest(http.MethodPost, "/api/v1/admin/mentors/requests/1/status", http.NoBody)
+			c.Request = httptest.NewRequest(http.MethodPost, "/api/v1/admin/requests/1/status", http.NoBody)
 			h.respondServiceError(c, tc.err)
 			if recorder.Code != tc.want {
 				t.Errorf("respondServiceError(%v) = %d, want %d", tc.err, recorder.Code, tc.want)

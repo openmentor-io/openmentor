@@ -169,6 +169,17 @@ const nextConfig = {
         destination: '/mentor/:slug', // Matched parameters can be used in the destination
         permanent: true,
       },
+      // The per-mentor request pages became the global list (D92).
+      {
+        source: '/admin/mentors/:id/requests',
+        destination: '/admin/requests?mentor=:id',
+        permanent: false,
+      },
+      {
+        source: '/admin/mentors/:id/requests/:requestId',
+        destination: '/admin/requests/:requestId',
+        permanent: false,
+      },
     ]
   },
 

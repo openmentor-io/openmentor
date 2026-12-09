@@ -4,6 +4,7 @@
  */
 
 import { context, propagation } from '@opentelemetry/api'
+import { redactUrl } from '@/lib/redact'
 import type {
   MentorBase,
   MentorWithSecureFields,
@@ -47,6 +48,9 @@ import type {
   UsernameAvailabilityResult,
   UsernameStatusResponse,
   ChangeUsernameResponse,
+  AdminClientRequest,
+  AdminRequestListQuery,
+  AdminRequestsPage,
 } from '@/types'
 
 // HTTP client configuration
@@ -124,7 +128,7 @@ class GoApiClient {
       return (await response.json()) as T
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') {
-        throw new Error(`Go API request timeout after ${this.timeout}ms: ${path}`)
+        throw new Error(`Go API request timeout after ${this.timeout}ms: ${redactUrl(path)}`)
       }
       throw error
     }
@@ -322,7 +326,7 @@ class GoApiClient {
       return { data, headers: response.headers }
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') {
-        throw new Error(`Go API request timeout after ${this.timeout}ms: ${path}`)
+        throw new Error(`Go API request timeout after ${this.timeout}ms: ${redactUrl(path)}`)
       }
       throw error
     }
@@ -839,33 +843,31 @@ class GoApiClient {
     return data
   }
 
-  /**
-   * List the requests a mentor received (admin auth). Omitting `status`
-   * returns every status.
-   */
-  async adminListMentorRequests(
+  /** One page of every mentee request, newest first (admin auth, D92). */
+  async adminListRequests(
     cookies: string,
-    mentorId: string,
-    status?: RequestStatus
-  ): Promise<RequestsListResponse> {
-    const query = status ? `?status=${encodeURIComponent(status)}` : ''
-    const { data } = await this.requestWithCookies<RequestsListResponse>(
+    query: AdminRequestListQuery
+  ): Promise<AdminRequestsPage> {
+    const params = new URLSearchParams()
+    if (query.page !== undefined) params.set('page', String(query.page))
+    if (query.pageSize !== undefined) params.set('pageSize', String(query.pageSize))
+    if (query.status) params.set('status', query.status)
+    if (query.mentor) params.set('mentor', query.mentor)
+    if (query.menteeEmail) params.set('menteeEmail', query.menteeEmail)
+    const qs = params.toString()
+    const { data } = await this.requestWithCookies<AdminRequestsPage>(
       'GET',
-      `/api/v1/admin/mentors/${encodeURIComponent(mentorId)}/requests${query}`,
+      `/api/v1/admin/requests${qs ? `?${qs}` : ''}`,
       { cookies }
     )
     return data
   }
 
-  async adminGetMentorRequest(
-    cookies: string,
-    mentorId: string,
-    requestId: string
-  ): Promise<MentorClientRequest | null> {
+  async adminGetRequest(cookies: string, requestId: string): Promise<AdminClientRequest | null> {
     try {
-      const { data } = await this.requestWithCookies<{ request: MentorClientRequest }>(
+      const { data } = await this.requestWithCookies<{ request: AdminClientRequest }>(
         'GET',
-        `/api/v1/admin/mentors/${encodeURIComponent(mentorId)}/requests/${encodeURIComponent(requestId)}`,
+        `/api/v1/admin/requests/${encodeURIComponent(requestId)}`,
         { cookies }
       )
       return data.request
@@ -881,16 +883,16 @@ class GoApiClient {
    * Override a request's status from the admin panel. The backend accepts any
    * status here, including moves out of a terminal one.
    */
-  async adminUpdateMentorRequestStatus(
+  async adminUpdateRequestStatus(
     cookies: string,
-    mentorId: string,
     requestId: string,
-    status: RequestStatus
-  ): Promise<MentorClientRequest> {
-    const { data } = await this.requestWithCookies<{ request: MentorClientRequest }>(
+    status: RequestStatus,
+    expectedStatus?: RequestStatus
+  ): Promise<AdminClientRequest> {
+    const { data } = await this.requestWithCookies<{ request: AdminClientRequest }>(
       'POST',
-      `/api/v1/admin/mentors/${encodeURIComponent(mentorId)}/requests/${encodeURIComponent(requestId)}/status`,
-      { cookies, body: { status } }
+      `/api/v1/admin/requests/${encodeURIComponent(requestId)}/status`,
+      { cookies, body: expectedStatus ? { status, expectedStatus } : { status } }
     )
     return data.request
   }

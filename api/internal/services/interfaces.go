@@ -101,12 +101,12 @@ type AdminMentorsServiceInterface interface {
 	RestoreMentor(ctx context.Context, session *models.AdminSession, mentorID string) (*models.AdminMentorDetails, error)
 }
 
-// AdminRequestsServiceInterface defines admin access to the requests a mentor
-// received, including the unrestricted status override.
+// AdminRequestsServiceInterface defines admin access to every mentee request,
+// including the unrestricted status override.
 type AdminRequestsServiceInterface interface {
-	ListMentorRequests(ctx context.Context, session *models.AdminSession, mentorID string, statusFilter models.RequestStatus) (*models.ClientRequestsResponse, error)
-	GetMentorRequest(ctx context.Context, session *models.AdminSession, mentorID string, requestID string) (*models.MentorClientRequest, error)
-	UpdateRequestStatus(ctx context.Context, session *models.AdminSession, mentorID string, requestID string, newStatus models.RequestStatus) (*models.MentorClientRequest, error)
+	ListRequests(ctx context.Context, session *models.AdminSession, filter models.AdminRequestListFilter) (*models.AdminRequestsListResponse, error)
+	GetRequest(ctx context.Context, session *models.AdminSession, requestID string) (*models.AdminClientRequest, error)
+	UpdateRequestStatus(ctx context.Context, session *models.AdminSession, requestID string, newStatus, expectedStatus models.RequestStatus) (*models.AdminClientRequest, error)
 }
 
 // Ensure services implement their interfaces
