@@ -6,7 +6,7 @@ const donates: DonateItem[] = [
   {
     name: 'Ko-fi',
     description: 'Buy us a coffee on Ko-fi',
-    linkUrl: 'https://ko-fi.com/openmentor',
+    linkUrl: 'https://ko-fi.com/openmentorio',
   },
 ]
 
