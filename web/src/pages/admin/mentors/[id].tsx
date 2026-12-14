@@ -600,9 +600,9 @@ function MentorModerationEditContent(): JSX.Element {
               {/* Requests the mentor received. Admin-only: moderators are
                   scoped to the pending-profile queue and the backend rejects
                   the endpoint for them. */}
-              {session?.role === 'admin' && (
+              {session?.role === 'admin' && mentor.requestsCount > 0 && (
                 <Link
-                  href={`/admin/mentors/${encodeURIComponent(mentor.mentorId)}/requests`}
+                  href={{ pathname: '/admin/requests', query: { mentor: mentor.mentorId } }}
                   className="button-secondary text-[13px]"
                 >
                   Requests ({mentor.requestsCount})

@@ -1,4 +1,4 @@
-import type { RequestStatus } from './mentor-requests'
+import type { MentorClientRequest, RequestStatus } from './mentor-requests'
 
 export type ModeratorRole = 'moderator' | 'admin'
 
@@ -103,7 +103,37 @@ export interface AdminStatusUpdateRequest {
  */
 export interface AdminRequestStatusUpdateRequest {
   status: RequestStatus
+  /** The status the admin's page displayed; the write is refused (409) if the row moved. */
+  expectedStatus?: RequestStatus
 }
 
 /** Status filter on the admin requests list ('all' = no server-side filter). */
 export type AdminRequestStatusFilter = 'all' | RequestStatus
+
+/** The mentor a request was sent to; null when the request is orphaned. */
+export interface AdminRequestMentor {
+  id: string
+  name: string
+  email: string
+  slug: string
+}
+
+export type AdminClientRequest = MentorClientRequest & { mentor: AdminRequestMentor | null }
+
+/** One page of the global admin requests list (D92), newest first. */
+export interface AdminRequestsPage {
+  requests: AdminClientRequest[]
+  total: number
+  page: number
+  pageSize: number
+}
+
+/** Filters of the global admin requests list; omitted fields are not sent. */
+export interface AdminRequestListQuery {
+  page?: number
+  pageSize?: number
+  status?: RequestStatus
+  /** Mentor UUID or legacy id (exact), or email/name substring. */
+  mentor?: string
+  menteeEmail?: string
+}

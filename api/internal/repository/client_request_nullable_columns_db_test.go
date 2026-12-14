@@ -76,13 +76,10 @@ func TestEveryNullableClientRequestColumnStaysReadable(t *testing.T) {
 			mentorID, requestID := seedFullClientRequest(t, pool, columns, suffix)
 			dbtest.SetNull(t, pool, "client_requests", column.Name, requestID)
 
-			// Mentor's own inbox, and the admin view of the same list.
+			// Mentor's own inbox.
 			for name, list := range map[string]func() ([]*models.MentorClientRequest, error){
 				"GetByMentor": func() ([]*models.MentorClientRequest, error) {
 					return repo.GetByMentor(ctx, mentorID, models.ActiveStatuses)
-				},
-				"ListByMentorFiltered": func() ([]*models.MentorClientRequest, error) {
-					return repo.ListByMentorFiltered(ctx, mentorID, nil)
 				},
 			} {
 				requests, err := list()
@@ -96,6 +93,22 @@ func TestEveryNullableClientRequestColumnStaysReadable(t *testing.T) {
 				if len(requests) == 0 && column.Name != "mentor_id" {
 					t.Errorf("%s dropped the request with %s NULL", name, column.Name)
 				}
+			}
+
+			// The admin list, narrowed to this mentor so a page holds the row.
+			adminRequests, _, err := repo.ListForAdmin(ctx, models.AdminRequestListFilter{
+				Mentor: mentorID, Page: 1, PageSize: models.AdminRequestsMaxPageSize,
+			})
+			if err != nil {
+				t.Errorf("ListForAdmin with %s NULL: %v", column.Name, err)
+			} else if len(adminRequests) == 0 && column.Name != "mentor_id" {
+				t.Errorf("ListForAdmin dropped the request with %s NULL", column.Name)
+			}
+			adminRequest, err := repo.GetByIDForAdmin(ctx, requestID)
+			if err != nil {
+				t.Errorf("GetByIDForAdmin with %s NULL: %v", column.Name, err)
+			} else if column.Name == "mentor_id" && adminRequest.Mentor != nil {
+				t.Errorf("GetByIDForAdmin with mentor_id NULL returned mentor %+v, want nil", adminRequest.Mentor)
 			}
 
 			// Single-request read (status changes, decline flow, admin detail).

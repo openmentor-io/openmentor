@@ -52,9 +52,16 @@ func TestAllStatuses_MatchesDatabaseConstraint(t *testing.T) {
 // added to AllStatuses would still be rejected at bind time, before the
 // service's IsValid() check ever runs.
 func TestAdminUpdateStatusRequest_OneofCoversAllStatuses(t *testing.T) {
-	field, ok := reflect.TypeOf(models.AdminUpdateStatusRequest{}).FieldByName("Status")
+	for _, name := range []string{"Status", "ExpectedStatus"} {
+		t.Run(name, func(t *testing.T) { assertOneofCoversAllStatuses(t, name) })
+	}
+}
+
+func assertOneofCoversAllStatuses(t *testing.T, name string) {
+	t.Helper()
+	field, ok := reflect.TypeOf(models.AdminUpdateStatusRequest{}).FieldByName(name)
 	if !ok {
-		t.Fatal("AdminUpdateStatusRequest has no Status field")
+		t.Fatalf("AdminUpdateStatusRequest has no %s field", name)
 	}
 
 	binding := field.Tag.Get("binding")

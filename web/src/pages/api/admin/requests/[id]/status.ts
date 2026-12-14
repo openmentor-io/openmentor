@@ -17,14 +17,9 @@ async function handler(req: NextApiRequest, res: NextApiResponse): Promise<void>
     return
   }
 
-  const { id, requestId } = req.query
-  const mentorId = Array.isArray(id) ? id[0] : id
-  const clientRequestId = Array.isArray(requestId) ? requestId[0] : requestId
-  if (!mentorId || typeof mentorId !== 'string') {
-    res.status(400).json({ error: 'Invalid mentor ID' })
-    return
-  }
-  if (!clientRequestId || typeof clientRequestId !== 'string') {
+  const { id } = req.query
+  const requestId = Array.isArray(id) ? id[0] : id
+  if (!requestId || typeof requestId !== 'string') {
     res.status(400).json({ error: 'Invalid request ID' })
     return
   }
@@ -42,20 +37,20 @@ async function handler(req: NextApiRequest, res: NextApiResponse): Promise<void>
 
   try {
     const client = getGoApiClient()
-    const request = await client.adminUpdateMentorRequestStatus(
-      cookies,
-      mentorId,
-      clientRequestId,
-      body.status
-    )
+    const expected = ALL_REQUEST_STATUSES.includes(body.expectedStatus as RequestStatus)
+      ? body.expectedStatus
+      : undefined
+    const request = expected
+      ? await client.adminUpdateRequestStatus(cookies, requestId, body.status, expected)
+      : await client.adminUpdateRequestStatus(cookies, requestId, body.status)
     res.status(200).json({ request })
   } catch (error) {
     sendUpstreamError(res, error, {
-      context: 'admin-update-mentor-request-status',
+      context: 'admin-update-request-status',
       method: req.method,
       url: req.url,
     })
   }
 }
 
-export default withObservability('/api/admin/mentors/:id/requests/:id/status', handler)
+export default withObservability('/api/admin/requests/:id/status', handler)

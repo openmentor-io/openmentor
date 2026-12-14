@@ -136,10 +136,38 @@ func TestInitTracerExportsRedactedSpans(t *testing.T) {
 	}
 }
 
+// The admin requests list filters carry a mentor name and a mentee email, in
+// every attribute that holds the query: bare, inside a target and in a full URL.
+func TestRedactSpanAttributesMasksAdminRequestFilters(t *testing.T) {
+	const query = "menteeEmail=a%40b.c&mentor=Grace&status=pending"
+	const masked = "menteeEmail=[REDACTED]&mentor=[REDACTED]&status=pending"
+	attrs := []attribute.KeyValue{
+		attribute.String("url.query", query),
+		attribute.String("http.target", "/api/v1/admin/requests?"+query),
+		attribute.String("url.full", "http://backend:8081/api/v1/admin/requests?menteeEmail=a@b.c&mentor=Grace"),
+	}
+
+	got := map[attribute.Key]string{}
+	for _, attr := range redactSpanAttributes(attrs) {
+		got[attr.Key] = attr.Value.String()
+	}
+
+	want := map[attribute.Key]string{
+		"url.query":   masked,
+		"http.target": "/api/v1/admin/requests?" + masked,
+		"url.full":    "http://backend:8081/api/v1/admin/requests?menteeEmail=[REDACTED]&mentor=[REDACTED]",
+	}
+	for key, expected := range want {
+		if got[key] != expected {
+			t.Errorf("%s = %q, want %q", key, got[key], expected)
+		}
+	}
+}
+
 func TestRedactSpanAttributes(t *testing.T) {
 	attrs := []attribute.KeyValue{
 		attribute.String("url.path", "/api/v1/mentor/requests/"+reviewCapability+"/status"),
-		attribute.String("url.query", "requestId="+reviewCapability+"&status=done"),
+		attribute.String("url.query", "requestId="+reviewCapability+"&status=done&menteeEmail=x%40y.z&mentor=Grace"),
 		attribute.String("url.full", "http://worker:8090/jobs/request-finished?requestId="+reviewCapability),
 		attribute.String("http.route", "/api/v1/mentor/requests/:id"),
 		attribute.String("session.token", "eyJhbGciOiJIUzI1NiJ9.c2VudGluZWw.s1gn4tur3"),
@@ -158,7 +186,7 @@ func TestRedactSpanAttributes(t *testing.T) {
 
 	want := map[attribute.Key]string{
 		"url.path":                  "/api/v1/mentor/requests/[REDACTED]/status",
-		"url.query":                 "requestId=[REDACTED]&status=done",
+		"url.query":                 "requestId=[REDACTED]&status=done&menteeEmail=[REDACTED]&mentor=[REDACTED]",
 		"url.full":                  "http://worker:8090/jobs/request-finished?requestId=[REDACTED]",
 		"http.route":                "/api/v1/mentor/requests/:id",
 		"session.token":             "[REDACTED]",

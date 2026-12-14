@@ -93,35 +93,10 @@ func TestGetByMentorFiltersByStatus(t *testing.T) {
 	assert.Equal(t, []string{done}, requestIDs(finished))
 
 	// An empty status set means literally nothing here, NOT everything — the
-	// admin list is the method with the "no filter" behavior.
+	// admin list (ListForAdmin) is the method with the "no filter" behavior.
 	none, err := repo.GetByMentor(ctx, mentorID, nil)
 	require.NoError(t, err)
 	assert.Empty(t, none)
-}
-
-// TestListByMentorFilteredShowsEverythingUnfiltered is the admin counterpart, and
-// the two disagree on purpose: admins see the full history newest-first.
-func TestListByMentorFilteredShowsEverythingUnfiltered(t *testing.T) {
-	pool := dbtest.Pool(t)
-	repo := NewClientRequestRepository(pool)
-	ctx := context.Background()
-	mentorID := seedMentor(t, pool, "requests-admin-list")
-
-	seedRequest(t, pool, mentorID, "pending")
-	seedRequest(t, pool, mentorID, "declined")
-	seedRequest(t, pool, mentorID, "done")
-
-	all, err := repo.ListByMentorFiltered(ctx, mentorID, nil)
-	require.NoError(t, err)
-	require.Len(t, all, 3)
-	for i := 1; i < len(all); i++ {
-		assert.False(t, all[i].CreatedAt.After(all[i-1].CreatedAt),
-			"the admin list is newest-first")
-	}
-
-	declined, err := repo.ListByMentorFiltered(ctx, mentorID, []models.RequestStatus{"declined"})
-	require.NoError(t, err)
-	assert.Len(t, declined, 1)
 }
 
 // TestUpdateStatusStampsStatusChangedAt: status_changed_at is what the inbox

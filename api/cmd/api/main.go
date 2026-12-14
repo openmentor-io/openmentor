@@ -177,7 +177,7 @@ func registerAdminModerationRoutes(
 	uploadAdmission *middleware.AdmissionLimiter,
 	adminAuthHandler *handlers.AdminAuthHandler,
 	adminMentorsHandler *handlers.AdminMentorsHandler,
-	adminMentorRequestsHandler *handlers.AdminMentorRequestsHandler,
+	adminRequestsHandler *handlers.AdminRequestsHandler,
 	usernameHandler *handlers.UsernameHandler,
 	tokenManager *jwt.TokenManager,
 	sessionChecker middleware.AdminSessionChecker,
@@ -219,12 +219,12 @@ func registerAdminModerationRoutes(
 	admin.GET("/mentors/:id/username/availability", usernameHandler.AdminAvailability)
 	admin.POST("/mentors/:id/username", profileRateLimiter.Middleware(), middleware.BodySizeLimitMiddleware(4*1024), usernameHandler.AdminChange)
 
-	// Requests a mentor received (admin role only). The status override here
-	// is unrestricted — it can move a request back out of a terminal status,
-	// which the mentor's own inbox cannot do.
-	admin.GET("/mentors/:id/requests", adminMentorRequestsHandler.ListMentorRequests)
-	admin.GET("/mentors/:id/requests/:requestId", adminMentorRequestsHandler.GetMentorRequest)
-	admin.POST("/mentors/:id/requests/:requestId/status", middleware.BodySizeLimitMiddleware(4*1024), adminMentorRequestsHandler.UpdateMentorRequestStatus)
+	// Every mentee request (admin role only, D92). The status override here is
+	// unrestricted — it can move a request back out of a terminal status, which
+	// the mentor's own inbox cannot do — and silent: no mentee email.
+	admin.GET("/requests", adminRequestsHandler.ListRequests)
+	admin.GET("/requests/:requestId", adminRequestsHandler.GetRequest)
+	admin.POST("/requests/:requestId/status", middleware.BodySizeLimitMiddleware(4*1024), adminRequestsHandler.UpdateRequestStatus)
 }
 
 // registerMenteeRoutes registers the mentee dashboard (D95): magic-link auth, a
@@ -448,7 +448,7 @@ func main() { //nolint:gocyclo
 	mentorRequestsHandler := handlers.NewMentorRequestsHandler(mentorRequestsService)
 	mentorProfileHandler := handlers.NewMentorProfileHandler(mentorService, profileService)
 	adminMentorsHandler := handlers.NewAdminMentorsHandler(adminMentorsService)
-	adminMentorRequestsHandler := handlers.NewAdminMentorRequestsHandler(adminRequestsService)
+	adminRequestsHandler := handlers.NewAdminRequestsHandler(adminRequestsService)
 	usernameHandler := handlers.NewUsernameHandler(usernameService)
 	menteeHandler := handlers.NewMenteeHandler(menteeService, reviewService)
 
@@ -548,7 +548,7 @@ func main() { //nolint:gocyclo
 	registerMentorAdminRoutes(router, cfg, mentorAuthRateLimiter, profileRateLimiter, uploadAdmission, mentorAuthHandler, mentorRequestsHandler, mentorProfileHandler, usernameHandler, mentorAuthService.GetTokenManager(), mentorRepo)
 
 	// Moderator/Admin web moderation routes
-	registerAdminModerationRoutes(router, cfg, adminAuthRateLimiter, profileRateLimiter, uploadAdmission, adminAuthHandler, adminMentorsHandler, adminMentorRequestsHandler, usernameHandler, adminAuthService.GetTokenManager(), moderatorRepo)
+	registerAdminModerationRoutes(router, cfg, adminAuthRateLimiter, profileRateLimiter, uploadAdmission, adminAuthHandler, adminMentorsHandler, adminRequestsHandler, usernameHandler, adminAuthService.GetTokenManager(), moderatorRepo)
 
 	// Mentee dashboard routes (D95). Reviews share the contact limiter with the
 	// emailed-link review route: both are captcha-gated per request.

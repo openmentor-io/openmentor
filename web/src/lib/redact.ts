@@ -32,9 +32,12 @@ const SENSITIVE_KEY_PARTS = [
 /**
  * Keys that are sensitive as a WHOLE key only: `key` cannot be a substring rule
  * without also matching keyword, monkey and keyboard, but a bare `?key=` is a
- * credential.
+ * credential. `mentor` and `menteeemail` are the admin requests list filters
+ * (`/admin/requests?mentor=…&menteeEmail=…`), which carry a name or an email;
+ * a substring rule would also eat `mentor_id` and every unrelated `*_email`.
+ * Mirrored in api/pkg/redact.
  */
-const SENSITIVE_WHOLE_KEYS = ['key'] as const
+const SENSITIVE_WHOLE_KEYS = ['key', 'mentor', 'menteeemail'] as const
 
 /**
  * PostHog's own reserved properties, which the substring rules above would
@@ -109,6 +112,8 @@ const QUERY_PAIR_PATTERNS: Record<string, string> = {
   // in `=` padding — which would rewrite a replay's inline image. The lookahead
   // keeps `otp`, `otp_code` and `loginOtp` and drops the accidents.
   otp: 'otp(?![a-z])',
+  // menteeEmail, mentee_email, mentee-email and the percent-encoded mentee%5Femail.
+  menteeemail: 'mentee(?:_|-|%5f)?email',
 }
 
 /**
@@ -125,7 +130,9 @@ const QUERY_PAIR_PATTERNS: Record<string, string> = {
 const SENSITIVE_QUERY_PAIR = new RegExp(
   `(^|[?&#\\s])((?:[^=&\\s]*(?:${SENSITIVE_KEY_PARTS.map(
     (part) => QUERY_PAIR_PATTERNS[part] ?? part
-  ).join('|')})[^=&\\s]*|${SENSITIVE_WHOLE_KEYS.join('|')})=)([^&\\s"'\\\\]*)`,
+  ).join('|')})[^=&\\s]*|${SENSITIVE_WHOLE_KEYS.map(
+    (whole) => QUERY_PAIR_PATTERNS[whole] ?? whole
+  ).join('|')})=)([^&\\s"'\\\\]*)`,
   'gi'
 )
 

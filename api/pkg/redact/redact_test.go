@@ -24,6 +24,8 @@ func TestSensitiveKeyMatchesEverySpelling(t *testing.T) {
 		"captcha_token_length",
 		// Whole-key match: "key" as a substring would also hit keyword and monkey.
 		"key", "KEY",
+		// Admin requests list filters: a mentor name/email and a mentee email.
+		"mentor", "menteeEmail", "mentee_email",
 	}
 	for _, key := range sensitive {
 		if !SensitiveKey(key) {
@@ -33,7 +35,7 @@ func TestSensitiveKeyMatchesEverySpelling(t *testing.T) {
 
 	safe := []string{
 		"id", "slug", "status", "group", "u", "page", "mentor_id", "review_id", "",
-		"keywords", "monkey",
+		"keywords", "monkey", "mentors", "mentor_slug", "email", "status",
 	}
 	for _, key := range safe {
 		if SensitiveKey(key) {
@@ -69,6 +71,8 @@ func TestQueryStringRedactsSensitiveValues(t *testing.T) {
 		"request%5Fid=" + sentinel:                "request%5Fid=" + Placeholder,
 		"token=" + url.QueryEscape("a.b.c/d+e=="): "token=" + Placeholder,
 		"status=done":                             "status=done",
+		"menteeEmail=x%40y.z&mentor=Grace&status=pending": "menteeEmail=" + Placeholder + "&mentor=" + Placeholder +
+			"&status=pending",
 	}
 
 	for raw, want := range cases {

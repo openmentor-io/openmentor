@@ -4,10 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/openmentor-io/openmentor/api/internal/models"
+	"github.com/openmentor-io/openmentor/api/pkg/redact"
 )
 
 // clientRequestSelect is the column list every read in this file shares — the
@@ -137,30 +140,117 @@ func (r *ClientRequestRepository) GetByMentor(ctx context.Context, mentorId stri
 	return models.ScanClientRequests(rows)
 }
 
-// ListByMentorFiltered retrieves a mentor's client requests for the admin
-// moderation portal, newest first. An empty statuses slice means "every
-// status" — unlike the mentor-facing inbox, admins see the full history in
-// one list and filter it themselves.
-func (r *ClientRequestRepository) ListByMentorFiltered(ctx context.Context, mentorID string, statuses []models.RequestStatus) ([]*models.MentorClientRequest, error) {
-	query := clientRequestSelect + ` WHERE cr.mentor_id = $1`
-	args := []interface{}{mentorID}
+// adminClientRequestSelect is clientRequestSelect plus the mentor, in the
+// column order ScanAdminClientRequest expects. The mentor is LEFT JOINed so an
+// orphaned request still lists; its id stays NULL (Mentor = nil) and the other
+// mentor columns are COALESCEd for the same nullable-column reason as above.
+const adminClientRequestSelect = `
+	SELECT cr.id, COALESCE(cr.mentor_id::text, ''), COALESCE(cr.email::text, ''),
+		COALESCE(cr.name, ''), COALESCE(cr.preferred_contact, ''),
+		COALESCE(cr.description, ''),
+		cr.level, cr.status, cr.created_at, cr.updated_at, cr.status_changed_at,
+		cr.scheduled_at, cr.decline_reason, cr.decline_comment,
+		r.mentor_review,
+		m.id::text, COALESCE(m.name, ''), COALESCE(m.email::text, ''), COALESCE(m.slug, '')
+	FROM client_requests cr
+	LEFT JOIN reviews r ON r.client_request_id = cr.id
+	LEFT JOIN mentors m ON m.id = cr.mentor_id
+`
 
-	if len(statuses) > 0 {
-		statusStrs := make([]string, len(statuses))
-		for i, s := range statuses {
-			statusStrs[i] = string(s)
-		}
-		query += ` AND cr.status = ANY($2)`
-		args = append(args, statusStrs)
+// likeEscaper escapes LIKE metacharacters so admin search text matches
+// literally (backslash is Postgres's default LIKE escape character).
+var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+
+// adminListWhere builds the WHERE clause shared by the admin list and its
+// count. Every value is bound as a parameter.
+func adminListWhere(filter models.AdminRequestListFilter) (string, []interface{}) {
+	var conds []string
+	var args []interface{}
+	bind := func(v interface{}) string {
+		args = append(args, v)
+		return fmt.Sprintf("$%d", len(args))
 	}
-	query += ` ORDER BY cr.created_at DESC`
+
+	if filter.Status != "" {
+		conds = append(conds, "cr.status = "+bind(string(filter.Status)))
+	}
+	if q := filter.Mentor; q != "" && redact.IsUUID(q) {
+		// A UUID is an exact mentor id and nothing else; an OR with the ILIKE
+		// arms would stop the planner using cr.mentor_id's index.
+		conds = append(conds, "cr.mentor_id = "+bind(strings.ToLower(q))+"::uuid")
+	} else if q != "" {
+		var ors []string
+		if legacyID, err := strconv.ParseInt(q, 10, 64); err == nil && isAllDigits(q) {
+			ors = append(ors, "m.legacy_id = "+bind(legacyID))
+		}
+		pattern := bind("%" + likeEscaper.Replace(q) + "%")
+		ors = append(ors, "m.email ILIKE "+pattern, "m.name ILIKE "+pattern)
+		conds = append(conds, "("+strings.Join(ors, " OR ")+")")
+	}
+	if q := filter.MenteeEmail; q != "" {
+		conds = append(conds, "cr.email ILIKE "+bind("%"+likeEscaper.Replace(q)+"%"))
+	}
+
+	if len(conds) == 0 {
+		return "", args
+	}
+	return " WHERE " + strings.Join(conds, " AND "), args
+}
+
+func isAllDigits(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if s[i] < '0' || s[i] > '9' {
+			return false
+		}
+	}
+	return s != ""
+}
+
+// ListForAdmin returns one page of every client request matching filter,
+// newest first, plus the total number of matches. The id tiebreak keeps the
+// order stable across pages when two requests share a created_at.
+func (r *ClientRequestRepository) ListForAdmin(ctx context.Context, filter models.AdminRequestListFilter) ([]*models.AdminClientRequest, int, error) {
+	where, args := adminListWhere(filter)
+
+	var total int
+	countQuery := `SELECT COUNT(*) FROM client_requests cr`
+	// Only the mentor filter reads m.*; without it the join is pure cost.
+	if filter.Mentor != "" {
+		countQuery += ` LEFT JOIN mentors m ON m.id = cr.mentor_id`
+	}
+	countQuery += where
+	if err := r.pool.QueryRow(ctx, countQuery, args...).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("failed to count client requests for admin: %w", err)
+	}
+
+	query := adminClientRequestSelect + where + fmt.Sprintf(
+		` ORDER BY cr.created_at DESC, cr.id DESC LIMIT $%d OFFSET $%d`, len(args)+1, len(args)+2)
+	args = append(args, filter.PageSize, (filter.Page-1)*filter.PageSize)
 
 	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
-		return nil, fmt.Errorf("failed to list client requests for mentor: %w", err)
+		return nil, 0, fmt.Errorf("failed to list client requests for admin: %w", err)
 	}
+	defer rows.Close()
 
-	return models.ScanClientRequests(rows)
+	items := []*models.AdminClientRequest{}
+	for rows.Next() {
+		item, scanErr := models.ScanAdminClientRequest(rows)
+		if scanErr != nil {
+			return nil, 0, scanErr
+		}
+		items = append(items, item)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, 0, err
+	}
+	return items, total, nil
+}
+
+// GetByIDForAdmin returns a single client request with its mentor. An unknown
+// id returns pgx.ErrNoRows.
+func (r *ClientRequestRepository) GetByIDForAdmin(ctx context.Context, id string) (*models.AdminClientRequest, error) {
+	return models.ScanAdminClientRequest(r.pool.QueryRow(ctx, adminClientRequestSelect+` WHERE cr.id = $1`, id))
 }
 
 // GetByID retrieves a single client request by ID

@@ -76,7 +76,7 @@ describe('withObservability label cardinality', () => {
     '/api/mentor/requests/:id/status',
     '/api/mentor/requests/:id/decline',
     '/api/admin/mentors/:id',
-    '/api/admin/mentors/:id/requests/:id/status',
+    '/api/admin/requests/:id/status',
   ] as const
 
   it.each(NON_UUID_ROUTES)('holds %s to one series across 500 non-UUID ids', async (template) => {
